@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Bilgi Yarışması</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🧠%3C/text%3E%3C/svg%3E">
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js'"></script>
+<script src="questions.js"></script>
+<style>
+:root{--card:#1a1f36;--card2:#232a47;--txt:#e8ecff;--muted:#8b93b8;--acc:#5b8cff;--ok:#2ecc71;--bad:#ff5c5c;--gold:#ffd700}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:auto;min-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}
+body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:radial-gradient(circle at 20% 0%,#1b2140,#0f1220 60%);color:var(--txt);min-height:100vh;display:flex;justify-content:center;padding:16px 16px 40px}
+#app{width:100%;max-width:560px}
+h1{font-size:1.5rem;text-align:center;margin:20px 0 6px}
+.sub{text-align:center;color:var(--muted);font-size:.9rem;margin:0 0 22px}
+.screen{display:none;animation:fade .25s ease}.screen.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+input,button,select{font-family:inherit;font-size:1rem}
+input{width:100%;padding:14px;border-radius:12px;border:1px solid #333b63;background:var(--card);color:var(--txt);margin-bottom:10px;outline:none}
+input:focus{border-color:var(--acc)}
+select{width:100%;padding:12px;border-radius:10px;border:1px solid #333b63;background:var(--card2);color:var(--txt);outline:none;margin-bottom:10px}
+label{display:block;font-size:.78rem;color:var(--muted);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.06em}
+button{width:100%;padding:14px;border-radius:12px;border:none;cursor:pointer;background:var(--acc);color:#fff;font-weight:600;transition:transform .1s,opacity .2s}
+button:active{transform:scale(.98)}button:disabled{opacity:.5;cursor:not-allowed}
+button.ghost{background:var(--card2);color:var(--txt)}
+button.small{padding:10px;font-size:.85rem;width:auto;margin-top:10px}
+button.danger{background:#3a1a1a;color:#ff9b9b}
+.or{text-align:center;color:var(--muted);margin:16px 0;font-size:.85rem}
+.foot{text-align:center;color:var(--muted);font-size:.75rem;margin-top:22px}
+.copyright{text-align:center;color:var(--muted);font-size:.75rem;margin-top:14px;opacity:.8}
+.roomcode{text-align:center;background:var(--card);border-radius:14px;padding:16px;margin-bottom:14px}
+.roomcode .label{font-size:.75rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+.roomcode .code{font-size:2.1rem;font-weight:800;letter-spacing:.18em;color:var(--acc);margin-top:4px}
+.players-card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:14px}
+.players-head{font-size:.8rem;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em}
+#lobbyPlayers,#waitPlayers{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+#lobbyPlayers li,#waitPlayers li{background:var(--card2);padding:10px 14px;border-radius:12px;font-size:.9rem;display:flex;justify-content:space-between;align-items:center}
+.rdy-ok{color:var(--ok);font-weight:700;font-size:.8rem}
+.rdy-no{color:var(--muted);font-weight:700;font-size:.8rem}
+.hint{text-align:center;color:var(--muted);font-size:.85rem;margin-top:12px}
+.pool-info{font-size:.8rem;color:var(--muted);margin-top:8px;text-align:center}
+.pool-warn{color:var(--bad)}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin:8px 0}
+#qCounter{font-size:.85rem;color:var(--muted);letter-spacing:.05em}
+.timer-num{font-size:1.6rem;font-weight:800;color:var(--acc)}
+.timer-track{height:6px;background:var(--card2);border-radius:99px;overflow:hidden;margin-bottom:16px}
+.timer-bar{height:100%;background:linear-gradient(90deg,var(--acc),#8fb4ff);width:100%;transition:width .9s linear}
+.question{font-size:1.15rem;font-weight:600;line-height:1.4;margin-bottom:16px;background:var(--card);padding:18px;border-radius:14px}
+.options{display:flex;flex-direction:column;gap:10px}
+.option{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px;background:var(--card);border:2px solid transparent;border-radius:14px;color:var(--txt);font-size:.98rem;cursor:pointer;transition:.15s}
+.option:hover:not(:disabled){background:var(--card2)}
+.option:disabled{cursor:default;opacity:.9}
+.option .letter{flex:0 0 30px;height:30px;display:grid;place-items:center;background:var(--card2);border-radius:8px;font-weight:700;font-size:.85rem}
+.option.selected{border-color:var(--acc);background:#1e2a52}
+.option.selected .letter{background:var(--acc);color:#fff}
+.option.correct{border-color:var(--ok);background:#16321f}
+.option.correct .letter{background:var(--ok);color:#04240f}
+.option.wrong{border-color:var(--bad);background:#3a1a1a}
+.option.wrong .letter{background:var(--bad);color:#fff}
+.status{text-align:center;margin:14px 0;font-size:.9rem;color:var(--muted);min-height:1.2em}
+.scoreboard{background:var(--card);border-radius:14px;padding:12px;margin-top:6px}
+.sb-row{display:flex;justify-content:space-between;padding:6px 4px;font-size:.9rem}
+.sb-row span:last-child{font-weight:700;color:var(--acc)}
+.sb-row.you span:first-child{color:var(--gold)}
+.reaction-bar{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:14px 0 4px;background:var(--card);padding:10px;border-radius:14px}
+.emoji-btn{width:auto;padding:8px 10px;font-size:1.3rem;background:var(--card2);border-radius:12px;line-height:1}
+#reactions-layer{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
+.floating-emoji{position:absolute;bottom:80px;font-size:2.5rem;animation:floatUp 2.2s ease-out forwards;text-shadow:0 0 10px rgba(0,0,0,.6)}
+@keyframes floatUp{0%{opacity:0;transform:translateY(0) scale(.6)}15%{opacity:1;transform:translateY(-20px) scale(1.1)}100%{opacity:0;transform:translateY(-70vh) scale(.8)}}
+.floating-emoji .who{display:block;font-size:.7rem;text-align:center;color:var(--txt);text-shadow:0 0 4px #000;margin-top:4px}
+#screen-results{position:relative}
+#fireworks-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;display:none}
+.results-content{position:relative;z-index:2}
+.winner-block{text-align:center;margin:10px 0 22px}
+.trophy{font-size:3.5rem;animation:bounce 1s ease-in-out infinite}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.winner-names{display:flex;flex-direction:column;gap:6px;align-items:center;margin-top:4px}
+.winner-name{font-size:2.4rem;font-weight:900;color:#fff;line-height:1.1;text-shadow:0 0 20px var(--gold),0 0 40px #ff6b00,0 0 60px #ff4500;animation:glow 1.5s ease-in-out infinite alternate;word-break:break-word}
+@keyframes glow{from{text-shadow:0 0 20px var(--gold),0 0 40px #ff6b00,0 0 60px #ff4500}to{text-shadow:0 0 30px var(--gold),0 0 60px #ff8c00,0 0 90px #ff4500}}
+.winner-label{font-size:1rem;color:var(--gold);letter-spacing:.3em;margin-top:6px;font-weight:700;text-shadow:0 0 12px var(--gold)}
+.final-list{background:rgba(26,31,54,.85);border-radius:14px;padding:8px;margin-bottom:16px}
+.final-row{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px}
+.final-row.first{background:#1d2b52}.final-row .nm{flex:1}.final-row .sc{font-weight:800;color:var(--acc)}
+</style>
+</head>
+<body>
+<div id="app">
+<section class="screen active" id="screen-home">
+<h1>🧠 Bilgi Yarışması</h1>
+<p class="sub">Aynı ağda olmasan da arkadaşlarınla oyna.</p>
+<button id="btnCreate">🎯 Oda Kur</button>
+<div class="or">— veya —</div>
+<input id="codeInput" maxlength="5" placeholder="ODA KODU" autocomplete="off" style="text-transform:uppercase;letter-spacing:.12em;text-align:center">
+<button id="btnJoin" class="ghost">🚪 Odaya Katıl</button>
+<p class="foot" id="homeFoot">Soru havuzu yükleniyor…</p>
+<p class="copyright">Copyright H.Küser</p>
+</section>
+
+<section class="screen" id="screen-name">
+<h1 id="nameTitle">Adını Yaz</h1>
+<p class="sub">Odaya bu isimle gireceksin.</p>
+<input id="joinNameInput" maxlength="16" placeholder="Adın" autocomplete="off">
+<button id="btnNameOk">Devam Et</button>
+<button id="btnNameBack" class="ghost small" style="width:100%;margin-top:10px">← Geri Dön</button>
+</section>
+
+<section class="screen" id="screen-ready">
+<h1 id="readyHi">Merhaba!</h1>
+<p class="sub">Odaya girmek için hazır ol.</p>
+<button id="btnReady">✅ Hazırım</button>
+<p class="hint">Oda sahibi oyunu başlatınca ekran otomatik geçer.</p>
+</section>
+
+<section class="screen" id="screen-wait">
+<h1>Hazırsın!</h1>
+<p class="sub">Oda sahibinin oyunu başlatması bekleniyor…</p>
+<div class="players-card">
+<div class="players-head">Odadaki Oyuncular (<span id="waitPlayerCount">0</span>)</div>
+<ul id="waitPlayers"></ul>
+</div>
+</section>
+
+<section class="screen" id="screen-lobby">
+<h1>Bekleme Odası</h1>
+<div class="roomcode" id="roomCodeBox">
+<div class="label">Oda Kodu</div>
+<div class="code" id="roomCode">-----</div>
+<button id="btnCopy" class="ghost small">Kodu Kopyala</button>
+</div>
+<div class="players-card">
+<div class="players-head">Oyuncular (<span id="playerCount">0</span>)</div>
+<ul id="lobbyPlayers"></ul>
+</div>
+<div class="players-card" id="settingsCard">
+<div class="players-head">Oyun Ayarları</div>
+<label>Kategori</label>
+<select id="categorySelect"><option value="all">Tümü (Karışık)</option><option value="Tarih">Tarih</option><option value="Coğrafya">Coğrafya</option><option value="Bilim">Bilim</option><option value="Matematik">Matematik</option><option value="Spor">Spor</option><option value="Sanat & Edebiyat">Sanat & Edebiyat</option><option value="Genel Kültür">Genel Kültür</option><option value="Doğa & Hayvanlar">Doğa & Hayvanlar</option></select>
+<label>Zorluk</label>
+<select id="difficultySelect"><option value="all">Tümü</option><option value="0">Kolay</option><option value="1">Orta</option><option value="2">Zor</option></select>
+<label>Soru Sayısı</label>
+<select id="roundSelect"><option value="10" selected>10 soru</option><option value="20">20 soru</option><option value="30">30 soru</option><option value="50">50 soru</option></select>
+<div class="pool-info" id="poolInfo">Havuz yükleniyor…</div>
+<button id="btnResetSeen" class="ghost small danger">🔄 Görülen Soruları Sıfırla</button>
+</div>
+<button id="btnStart">▶️ Oyunu Başlat</button>
+<p id="lobbyHint" class="hint">Kodu arkadaşlarına gönder, herkes katılsın.</p>
+</section>
+
+<section class="screen" id="screen-game">
+<div class="topbar"><div id="qCounter">Soru 1 / 10</div><div class="timer-num" id="timerNum">25</div></div>
+<div class="timer-track"><div class="timer-bar" id="timerBar"></div></div>
+<div class="question" id="questionText">…</div>
+<div class="options" id="options"></div>
+<div class="status" id="yourStatus"></div>
+<div class="reaction-bar" id="reactionBar">
+<button class="emoji-btn" data-emoji="😂">😂</button>
+<button class="emoji-btn" data-emoji="👍">👍</button>
+<button class="emoji-btn" data-emoji="🔥">🔥</button>
+<button class="emoji-btn" data-emoji="😮">😮</button>
+<button class="emoji-btn" data-emoji="😢">😢</button>
+<button class="emoji-btn" data-emoji="🎉">🎉</button>
+<button class="emoji-btn" data-emoji="😡">😡</button>
+<button class="emoji-btn" data-emoji="😛">😛</button>
+</div>
+<div class="scoreboard" id="scoreboard"></div>
+</section>
+
+<section class="screen" id="screen-results">
+<canvas id="fireworks-canvas"></canvas>
+<div class="results-content">
+<div class="winner-block">
+<div class="trophy">🏆</div>
+<div class="winner-names" id="winnerNames"></div>
+<div class="winner-label">KAZANDI!</div>
+</div>
+<div class="final-list" id="finalList"></div>
+<button id="btnRematch">🔄 Yeni Oyun</button>
+</div>
+</section>
+</div>
+<div id="reactions-layer"></div>
+
+<script>
+(function(){
+'use strict';
+const TIMER=25,COR=2,WRG=-1,SEEN='byar-seen',CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const CATS={1:'Tarih',2:'Coğrafya',3:'Bilim',4:'Matematik',5:'Spor',6:'Sanat & Edebiyat',7:'Genel Kültür',8:'Doğa & Hayvanlar'};
+const RAW=(window.QUESTION_DATA||'').trim();
+const POOL=RAW?RAW.split('\n').map(l=>{const p=l.split('|');return{cat:CATS[p[0]],d:+p[1],q:p[2],o:[p[3],p[4],p[5],p[6]],a:+p[7]}}):[];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=a=>a.slice().sort(()=>Math.random()-.5);
+const rcode=()=>Array.from({length:5},()=>CHARS[Math.floor(Math.random()*CHARS.length)]).join('');
+const rid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+const seenGet=()=>{try{return JSON.parse(localStorage.getItem(SEEN)||'[]')}catch(e){return[]}};
+const seenSet=a=>{try{localStorage.setItem(SEEN,JSON.stringify(a))}catch(e){}};
+const show=id=>document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('active',e.id===id));
+const S={role:null,code:null,name:null,id:rid(),conn:false,mq:null,choice:null,lastQ:-1,cur:null,got:false,isReady:false,pingTimer:null,lastStateAt:0};
+const H={pl:new Map(),qs:[],i:0,ph:'lobby',t:0,tm:null,rv:null,hb:null};
+const BR=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+let bi=0,mc=null,fw=null,nameMode='join';
+const base=()=>`byar/v1/${S.code}`;
+function net(t,err){
+  let el=$('netStatus');
+  if(!el){el=document.createElement('div');el.id='netStatus';el.className='hint';el.style.fontWeight='700';el.style.margin='8px 0';
+    const lb=$('screen-lobby'),rc=lb.querySelector('.roomcode');lb.insertBefore(el,rc||lb.firstChild);}
+  el.textContent=t;el.style.color=err?'var(--bad)':'var(--ok)';
+}
+function pub(t,o){if(!S.conn||!S.mq)return;try{S.mq.publish(t,JSON.stringify(o),{qos:0,retain:false})}catch(e){}}
+function connMq(onReady){
+  if(typeof mqtt==='undefined'){net('❌ Bağlantı kütüphanesi yüklenemedi. Sayfayı yenile.',1);alert('Bağlantı kütüphanesi yüklenemedi. Sayfayı yenile (Ctrl+Shift+R).');return;}
+  if(mc){try{mc.removeAllListeners();mc.end(true)}catch(e){}mc=null;}
+  S.conn=false;
+  const url=BR[bi%BR.length];net('Sunucuya bağlanılıyor…');
+  const c=mqtt.connect(url,{clientId:'byar_'+S.id,clean:true,connectTimeout:7000,reconnectPeriod:0,keepalive:30,protocolVersion:4,
+    will:{topic:base()+'/tohost',payload:JSON.stringify({type:'leave',id:S.id}),qos:0,retain:false}});
+  mc=c;let ok=0,bad=0;const ft=setTimeout(()=>fail(),8000);
+  function fail(){if(ok||bad)return;bad=1;clearTimeout(ft);try{c.removeAllListeners();c.end(true)}catch(e){}bi++;net('Farklı sunucu deneniyor…',1);setTimeout(()=>connMq(onReady),400);}
+  c.on('connect',()=>{ok=1;clearTimeout(ft);S.conn=true;S.mq=c;net('✅ Bağlantı kuruldu');onReady(c);});
+  c.on('message',(t,p)=>onMsg(t,p.toString()));
+  c.on('error',()=>{if(!ok)fail();});
+  c.on('close',()=>{if(S.mq===c)S.conn=false;if(!ok)fail();else if(S.mq===c){net('⚠️ Bağlantı koptu, yeniden bağlanılıyor…',1);setTimeout(()=>{if(S.mq===c){bi++;connMq(onReady);}},1500);}});
+}
+function onMsg(t,pl){
+  if(!S.code)return;const b=base();let m;try{m=JSON.parse(pl)}catch(e){return;}
+  if(t===b+'/state'&&S.role==='client'){onState(m);return;}
+  if(t===b+'/react'){if(m&&m.emoji)fly(m.emoji,m.name||'?');return;}
+  if(t===b+'/reject'&&S.role==='client'){
+    if(m&&m.id===S.id){
+      // Zaten oyunda/hazırsa yanlışlıkla atma
+      if(S.got||S.isReady||(S.cur&&(S.cur.phase==='question'||S.cur.phase==='reveal'||S.cur.phase==='end')))return;
+      alert(m.reason||'Oyun başladı, katılamazsınız.');location.reload();
+    }
+    return;
+  }
+  if(t===b+'/tohost'&&S.role==='host'){
+    if(!m||typeof m!=='object'||m.id===S.id)return;
+    const existing=H.pl.get(m.id);
+    if(m.type==='ping'||m.type==='join'||m.type==='ready'){
+      // Oyun başladıysa: zaten hazır/oyuncuysa sessizce kabul, yeni gelen ise reddet
+      if(H.ph!=='lobby'){
+        if(!existing || !existing.ready){
+          pub(b+'/reject',{id:m.id,reason:'Oyun başladı, katılamazsınız.'});
+        }
+        return;
+      }
+      const nm=String(m.name||'Oyuncu').slice(0,16).trim()||'Oyuncu';
+      const isRdy=(m.type==='ready')||(existing&&existing.ready);
+      const changed=!existing||existing.name!==nm||(isRdy&&!existing.ready)||(m.type==='ready'&&!(existing&&existing.ready));
+      H.pl.set(m.id,{name:nm,score:existing?existing.score:0,choice:existing?existing.choice:null,ready:!!isRdy});
+      if(changed||m.type==='ready')hBroad();
+    }else if(m.type==='answer'){
+      hAns(m.id,m.choice);
+    }else if(m.type==='leave'){
+      if(H.pl.delete(m.id))hBroad();
+    }
+  }
+}
+function hPub(){
+  const players=[...H.pl.entries()].map(([id,p])=>({id,name:p.name,score:p.score,ready:!!p.ready})).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
+  const s={phase:H.ph,roomCode:S.code,players,total:H.qs.length,qIndex:H.i,timeLeft:H.t};
+  if(H.ph==='question'||H.ph==='reveal'){const q=H.qs[H.i];if(q){s.question={text:q.q,options:q.o};if(H.ph==='reveal')s.correct=q.a;}}
+  return s;
+}
+function hBroad(){if(S.role!=='host')return;const s=hPub();render(s);if(S.conn)pub(base()+'/state',s);}
+function allAns(){for(const p of H.pl.values())if(p.choice===null)return 0;return 1;}
+function hAns(id,ch){
+  if(H.ph!=='question')return;const p=H.pl.get(id);if(!p||p.choice!==null)return;
+  const ix=+ch;if(!Number.isInteger(ix)||ix<0||ix>3)return;p.choice=ix;
+  if(allAns()){hRev();return;}
+  hBroad();
+}
+function hNext(){
+  clearInterval(H.tm);clearTimeout(H.rv);H.ph='question';H.t=TIMER;
+  H.pl.forEach(p=>p.choice=null);
+  const q=H.qs[H.i],seen=seenGet();if(!seen.includes(q.q)){seen.push(q.q);seenSet(seen);}
+  hBroad();
+  H.tm=setInterval(()=>{
+    if(H.ph!=='question'){clearInterval(H.tm);return;}
+    H.t--;
+    if(allAns()){clearInterval(H.tm);hRev();return;}
+    if(H.t<=0){clearInterval(H.tm);H.t=0;hRev();return;}
+    hBroad();
+  },1000);
+}
+function hRev(){
+  clearInterval(H.tm);if(H.ph!=='question')return;const q=H.qs[H.i];H.ph='reveal';
+  for(const p of H.pl.values()){if(p.choice===null)continue;p.score+=(p.choice===q.a?COR:WRG);}
+  hBroad();
+  clearTimeout(H.rv);H.rv=setTimeout(()=>{H.i++;if(H.i>=H.qs.length)hEnd();else hNext();},4500);
+}
+function hEnd(){clearInterval(H.tm);clearTimeout(H.rv);H.ph='end';hBroad();}
+function hStart(){
+  if(S.role!=='host'||!H.pl.size)return;
+  if(!POOL.length){alert('Soru havuzu yüklenemedi. Sayfayı yenile.');return;}
+  const cat=$('categorySelect').value,diff=$('difficultySelect').value,asked=+$('roundSelect').value||10;
+  const pool=POOL.filter(q=>(cat==='all'||q.cat===cat)&&(diff==='all'||q.d===+diff));
+  if(!pool.length){alert('Bu ayarlarla hiç soru yok. Filtreleri değiştir.');return;}
+  const ss=new Set(seenGet()),un=rnd(pool.filter(q=>!ss.has(q.q))),sn=rnd(pool.filter(q=>ss.has(q.q))),ord=[...un,...sn];
+  H.qs=ord.slice(0,Math.min(asked,ord.length));H.i=0;H.pl.forEach(p=>{p.score=0;p.choice=null;});
+  stopFw();hNext();
+}
+function startHost(nm){
+  S.role='host';S.name=nm;S.code=rcode();S.choice=null;S.lastQ=-1;S.cur=null;S.got=false;
+  H.pl.clear();H.pl.set('HOST',{name:nm,score:0,choice:null,ready:true});H.ph='lobby';H.i=0;H.qs=[];H.t=0;
+  clearInterval(H.tm);clearTimeout(H.rv);clearInterval(H.hb);
+  show('screen-lobby');$('roomCode').textContent=S.code;
+  closeKeyboard();
+  hBroad();connMq(c=>{
+    const b=base();c.subscribe(b+'/tohost',{qos:0});c.subscribe(b+'/react',{qos:0});
+    hBroad();
+    H.hb=setInterval(()=>{if(H.ph==='lobby')hBroad();},1000);
+  });
+}
+function startJoin(code,nm){
+  S.role='client';S.name=nm;S.code=code;S.choice=null;S.lastQ=-1;S.cur=null;S.got=false;S.isReady=false;S.lastStateAt=Date.now();
+  show('screen-ready');$('readyHi').textContent=`Merhaba ${nm}!`;
+  closeKeyboard();
+  connMq(c=>{
+    const b=base();c.subscribe(b+'/state',{qos:0});c.subscribe(b+'/react',{qos:0});c.subscribe(b+'/reject',{qos:0});
+    const ping=()=>pub(b+'/tohost',{type:S.isReady?'ready':'ping',id:S.id,name:S.name});
+    ping();
+    if(S.pingTimer)clearInterval(S.pingTimer);
+    S.pingTimer=setInterval(ping,1500);
+  });
+}
+function closeKeyboard(){
+  try{$('joinNameInput').blur();}catch(e){}
+  try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();}catch(e){}
+}
+function sendReady(){
+  if(S.role!=='client')return;
+  S.isReady=true;
+  pub(base()+'/tohost',{type:'ready',id:S.id,name:S.name});
+  show('screen-wait');
+}
+function onState(s){
+  if(!s||!s.phase)return;S.got=true;S.lastStateAt=Date.now();
+  if(s.phase==='question'&&s.qIndex!==S.lastQ){S.choice=null;S.lastQ=s.qIndex;}
+  if(s.phase==='lobby'||s.phase==='end'){S.choice=null;S.lastQ=-1;}
+  if(s.phase==='question'||s.phase==='reveal'||s.phase==='end'){
+    if(S.pingTimer){clearInterval(S.pingTimer);S.pingTimer=null;}
+  }
+  S.cur=s;render(s);
+}
+function react(e){pub(base()+'/react',{emoji:e,name:S.name,id:S.id});}
+function fly(e,nm){
+  const l=$('reactions-layer'),d=document.createElement('div');
+  d.className='floating-emoji';d.innerHTML=`${e}<span class="who">${esc(nm||'')}</span>`;
+  d.style.left=(20+Math.random()*60)+'%';l.appendChild(d);setTimeout(()=>d.remove(),2300);
+}
+function view(s){
+  if(S.role==='host'){const p=H.pl.get('HOST');return{you:'HOST',ch:p?p.choice:null};}
+  return{you:S.id,ch:(s.phase==='question'||s.phase==='reveal')?S.choice:null};
+}
+function render(s){
+  if(!s)return;
+  if(s.phase==='lobby'){
+    stopFw();
+    if(S.role==='host'){show('screen-lobby');rLobby(s);}
+    else if(S.isReady){show('screen-wait');rWait(s);}
+  } else if(s.phase==='question'||s.phase==='reveal'){
+    stopFw();show('screen-game');rGame(s,view(s));
+  } else if(s.phase==='end'){
+    show('screen-results');rEnd(s);startFw();
+  }
+}
+function rLobby(s){
+  $('roomCode').textContent=s.roomCode||S.code||'-----';$('playerCount').textContent=s.players.length;
+  const ul=$('lobbyPlayers');ul.innerHTML='';
+  s.players.forEach(p=>{
+    const li=document.createElement('li');
+    const rdy=p.id==='HOST'?'<span class="rdy-ok">👑 Oda Sahibi</span>':(p.ready?'<span class="rdy-ok">✅ Hazır</span>':'<span class="rdy-no">⏳ Bekliyor</span>');
+    li.innerHTML=`<span>${esc(p.name)}</span>${rdy}`;ul.appendChild(li);
+  });
+}
+function rWait(s){
+  const ul=$('waitPlayers');if(!ul)return;
+  ul.innerHTML='';
+  if($('waitPlayerCount'))$('waitPlayerCount').textContent=s.players.length;
+  s.players.forEach(p=>{
+    const li=document.createElement('li');
+    const rdy=p.id==='HOST'?'<span class="rdy-ok">👑 Oda Sahibi</span>':(p.ready?'<span class="rdy-ok">✅ Hazır</span>':'<span class="rdy-no">⏳ Bekliyor</span>');
+    li.innerHTML=`<span>${esc(p.name)}</span>${rdy}`;ul.appendChild(li);
+  });
+}
+function rGame(s,v){
+  $('qCounter').textContent=`Soru ${s.qIndex+1} / ${s.total}`;$('timerNum').textContent=s.timeLeft;
+  $('timerBar').style.width=(s.timeLeft/TIMER*100)+'%';$('questionText').textContent=s.question.text;
+  const box=$('options');box.innerHTML='';const L=['A','B','C','D'];
+  s.question.options.forEach((o,i)=>{
+    const b=document.createElement('button');b.className='option';
+    b.innerHTML=`<span class="letter">${L[i]}</span><span class="text">${esc(o)}</span>`;
+    if(s.phase==='reveal'){b.disabled=true;if(i===s.correct)b.classList.add('correct');else if(i===v.ch)b.classList.add('wrong');}
+    else{
+      if(v.ch!==null){b.disabled=true;if(i===v.ch)b.classList.add('selected');}
+      b.onclick=()=>answer(i);
+    }
+    box.appendChild(b);
+  });
+  const sb=$('scoreboard');sb.innerHTML='';
+  s.players.forEach(p=>{
+    const r=document.createElement('div');r.className='sb-row'+(p.id===v.you?' you':'');
+    r.innerHTML=`<span>${esc(p.name)}</span><span>${p.score}</span>`;sb.appendChild(r);
+  });
+  if(s.phase==='reveal'){
+    $('yourStatus').textContent=v.ch===null?'⏱️ Cevap vermedin (0 puan)':(v.ch===s.correct?`✅ Doğru! +${COR} puan`:`❌ Yanlış! ${WRG} puan`);
+  }else{
+    $('yourStatus').textContent=v.ch===null?'Cevabını seç!':'Cevabın alındı, bekleniyor…';
+  }
+}
+function rEnd(s){
+  const box=$('finalList');box.innerHTML='';const M=['🥇','🥈','🥉'];
+  s.players.forEach((p,i)=>{
+    const r=document.createElement('div');r.className='final-row'+(i===0?' first':'');
+    r.innerHTML=`<span>${M[i]||(i+1)+'.'}</span><span class="nm">${esc(p.name)}</span><span class="sc">${p.score}</span>`;
+    box.appendChild(r);
+  });
+  const wn=$('winnerNames');wn.innerHTML='';
+  if(s.players.length){
+    const top=s.players[0].score;
+    const winners=s.players.filter(p=>p.score===top);
+    winners.forEach(w=>{
+      const d=document.createElement('div');d.className='winner-name';d.textContent=w.name;wn.appendChild(d);
+    });
+  }
+  $('btnRematch').style.display=S.role==='host'?'block':'none';
+}
+function answer(i){
+  if(S.role==='host'){hAns('HOST',i);return;}
+  if(S.choice!==null)return;S.choice=i;
+  pub(base()+'/tohost',{type:'answer',id:S.id,choice:i});
+  if(S.cur)render(S.cur);
+}
+function startFw(){
+  const c=$('fireworks-canvas');if(!c)return;c.style.display='block';
+  if(!fw){
+    const ctx=c.getContext('2d');let ps=[],run=1;
+    const rs=()=>{c.width=innerWidth;c.height=innerHeight;};rs();addEventListener('resize',rs);
+    const launch=()=>{
+      const x=Math.random()*c.width,y=Math.random()*c.height*.55+c.height*.15,h=Math.random()*360,n=60+Math.floor(Math.random()*40);
+      for(let i=0;i<n;i++){const a=Math.PI*2*i/n,sp=2+Math.random()*5;ps.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,decay:.008+Math.random()*.012,col:`hsl(${h+Math.random()*50},100%,60%)`});}
+      if(ps.length>900)ps.splice(0,ps.length-900);
+    };
+    const anim=()=>{
+      if(!run)return;ctx.fillStyle='rgba(15,18,32,.18)';ctx.fillRect(0,0,c.width,c.height);
+      for(let i=ps.length-1;i>=0;i--){const p=ps[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.06;p.vx*=.985;p.vy*=.985;p.life-=p.decay;
+        if(p.life<=0){ps.splice(i,1);continue;}ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,2.2,0,Math.PI*2);ctx.fill();}
+      ctx.globalAlpha=1;requestAnimationFrame(anim);
+    };
+    const loop=()=>{if(!run)return;launch();setTimeout(loop,350+Math.random()*550);};
+    anim();loop();fw={stop(){run=0;}};
+  }
+}
+function stopFw(){const c=$('fireworks-canvas');if(c)c.style.display='none';if(fw){fw.stop();fw=null;}}
+async function copyCode(){
+  const code=S.code||$('roomCode').textContent;
+  try{await navigator.clipboard.writeText(code);$('btnCopy').textContent='✅ Kopyalandı!';setTimeout(()=>{$('btnCopy').textContent='Kodu Kopyala';},1600);}catch(e){alert('Kod: '+code);}
+}
+function poolInfo(){
+  if(!POOL.length){$('poolInfo').textContent='⚠️ Soru havuzu yüklenemedi.';$('poolInfo').classList.add('pool-warn');$('homeFoot').textContent='Soru havuzu yüklenemedi!';return;}
+  const cat=$('categorySelect').value,diff=$('difficultySelect').value;
+  const pl=POOL.filter(q=>(cat==='all'||q.cat===cat)&&(diff==='all'||q.d===+diff)),ss=new Set(seenGet());
+  const info=$('poolInfo');info.classList.remove('pool-warn');
+  if(!pl.length){info.textContent='⚠️ Bu ayarlarla soru yok!';info.classList.add('pool-warn');}
+  else info.textContent=`Havuz: ${pl.length} soru (${pl.filter(q=>!ss.has(q.q)).length} hiç görülmemiş)`;
+  $('homeFoot').textContent=`${POOL.length} soru · 8 kategori · Doğru +2, Yanlış −1`;
+}
+function openName(mode){
+  nameMode=mode;
+  $('nameTitle').textContent=(mode==='host')?'Oda Kur':'Adını Yaz';
+  show('screen-name');
+  $('joinNameInput').value='';
+  setTimeout(()=>$('joinNameInput').focus(),50);
+}
+$('btnCreate').onclick=()=>openName('host');
+$('btnJoin').onclick=()=>{
+  const c=$('codeInput').value.trim().toUpperCase();
+  if(c.length!==5){alert('Oda kodu 5 karakter olmalı.');return;}
+  openName('join');
+};
+$('btnNameBack').onclick=()=>{closeKeyboard();show('screen-home');};
+$('btnNameOk').onclick=()=>{
+  const nm=$('joinNameInput').value.trim();
+  if(!nm){alert('Lütfen adını yaz.');return;}
+  closeKeyboard();
+  if(nameMode==='host')startHost(nm.slice(0,16));
+  else startJoin($('codeInput').value.trim().toUpperCase(),nm);
+};
+$('joinNameInput').onkeydown=e=>{if(e.key==='Enter')$('btnNameOk').click();};
+$('btnReady').onclick=sendReady;
+$('btnCopy').onclick=copyCode;$('btnStart').onclick=hStart;$('btnRematch').onclick=hStart;
+$('btnResetSeen').onclick=()=>{seenSet([]);poolInfo();$('btnResetSeen').textContent='✅ Sıfırlandı';setTimeout(()=>$('btnResetSeen').textContent='🔄 Görülen Soruları Sıfırla',1500);};
+$('categorySelect').onchange=poolInfo;$('difficultySelect').onchange=poolInfo;
+document.querySelectorAll('.emoji-btn').forEach(b=>b.onclick=()=>react(b.dataset.emoji));
+$('codeInput').onkeydown=e=>{if(e.key==='Enter')$('btnJoin').click();};
+addEventListener('beforeunload',()=>{if(S.role==='client')pub(base()+'/tohost',{type:'leave',id:S.id});});
+(function(){const p=new URLSearchParams(location.search).get('oda');if(p)$('codeInput').value=p.toUpperCase();poolInfo();})();
+})();
+</script>
+</body>
+</html>
