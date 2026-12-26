@@ -1,0 +1,103 @@
+<!DOCTYPE html><html lang="tr"><head><title>Yakın Tahmin</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0 auto;max-width:560px;padding:16px;font-family:system-ui,sans-serif;background:#0f1220;color:#e8ecff}
+h1{text-align:center;font-size:1.5rem}a{color:#8b93b8}
+input,button,select,.card{display:block;width:100%;box-sizing:border-box;padding:13px;margin:8px 0;border-radius:12px;border:1px solid #333b63;background:#1a1f36;color:#e8ecff;font:inherit;text-align:center;text-decoration:none}
+button,.card{background:#5b8cff;border:0;font-weight:600;cursor:pointer;color:#fff}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#1a1f36;padding:8px 12px;border-radius:10px;margin:6px 0}
+.row button{width:auto;margin:0;padding:6px 10px;background:#232a47}
+.big{font-size:3rem;font-weight:800;text-align:center;color:#ffd700}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script></head><body>
+<a id="menuBtn" href="index.html" style="position:fixed;top:8px;left:8px;z-index:60;background:#5b8cff;color:#fff;text-decoration:none;font-size:.8rem;font-weight:600;padding:7px 11px;border-radius:10px">← Oyunlar Menüsü</a><div style="height:30px"></div><h1>🎯 Yakın Tahmin</h1><div id="v"></div>
+<script>
+const Q=`Bir piyanoda kaç tuş vardır?|88;İnsan vücudunda (yetişkin) kaç kemik vardır?|206;Türkiye'de kaç il vardır?|81;Satranç tahtasında kaç kare vardır?|64;Bir destede jokersiz kaç kart vardır?|52;İstanbul hangi yıl fethedildi?|1453;Cumhuriyet hangi yıl ilan edildi?|1923;İnsan Ay'a ilk kez hangi yıl ayak bastı?|1969;Berlin Duvarı hangi yıl yıkıldı?|1989;Titanik hangi yıl battı?|1912;Fransız İhtilali hangi yıl başladı?|1789;Kristof Kolomb Amerika'ya hangi yıl ulaştı?|1492;Birinci Dünya Savaşı hangi yıl bitti?|1918;İkinci Dünya Savaşı hangi yıl bitti?|1945;TBMM hangi yıl açıldı?|1920;Harf Devrimi hangi yıl yapıldı?|1928;Malazgirt Savaşı hangi yıl yapıldı?|1071;Ankara hangi yıl başkent oldu?|1923;Eyfel Kulesi hangi yıl açıldı?|1889;Eyfel Kulesi'nin yüksekliği kaç metredir? (antenle, yaklaşık)|330;Burj Khalifa kaç metredir? (yaklaşık)|828;Ağrı Dağı'nın yüksekliği kaç metredir?|5137;Everest'in yüksekliği kaç metredir?|8849;Kızılırmak kaç kilometredir? (yaklaşık)|1355;Maraton kaç metredir?|42195;Işık saniyede yaklaşık kaç bin km yol alır?|300;Güneş ışığı Dünya'ya kaç saniyede ulaşır? (yaklaşık)|500;Ekvatorun uzunluğu yaklaşık kaç km'dir?|40075;Ay'ın Dünya'ya ortalama uzaklığı kaç bin km'dir?|384;Saf su deniz seviyesinde kaç derecede kaynar?|100;Bir günde kaç dakika vardır?|1440;Bir saatte kaç saniye vardır?|3600;Bir yılda (artık olmayan) kaç saat vardır?|8760;Yetişkin bir insanın kaç dişi olur? (yirmilikler dahil)|32;İnsanda kaç çift kromozom vardır?|23;Periyodik tabloda kaç element vardır?|118;Gökyüzünde resmi olarak kaç takımyıldız vardır?|88;Bir futbol maçı uzatmasız kaç dakikadır?|90;Basketbol potasının yerden yüksekliği kaç cm'dir?|305;Futbolda penaltı noktası kaleye kaç metredir?|11;Bir bowling oyununda alınabilecek en yüksek puan kaçtır?|300;Dart tahtasında tek atışta en yüksek puan kaçtır?|60;Bir golf sahasında standart olarak kaç delik vardır?|18;Tavlada her oyuncunun kaç pulu vardır?|15;Rubik küpünde kaç renkli küçük kare görünür? (3x3)|54;Türk alfabesinde kaç harf vardır?|29;İngiliz alfabesinde kaç harf vardır?|26;Birleşmiş Milletler'in kaç üyesi vardır?|193;ABD bayrağında kaç yıldız vardır?|50;Avrupa Birliği bayrağında kaç yıldız vardır?|12;Ahtapotun kaç kalbi vardır?|3;Fatih Sultan Mehmet İstanbul'u fethettiğinde kaç yaşındaydı?|21;Atatürk hangi yıl doğdu?|1881;İlk modern Olimpiyat Oyunları hangi yıl yapıldı?|1896;Galatasaray UEFA Kupası'nı hangi yıl kazandı?|2000;Türkiye Dünya Kupası'nda hangi yıl üçüncü oldu?|2002;Bir haftada kaç saat vardır?|168;Bir asır kaç yıldır?|100;Artık yılda kaç gün vardır?|366;Bir düzine kaç tanedir?|12;Güneş sisteminde kaç gezegen vardır?|8;Gökkuşağında kaç renk sayılır?|7;Örümceğin kaç bacağı vardır?|8;Arının kaç kanadı vardır?|4;Bir üçgenin iç açıları toplamı kaç derecedir?|180;Tam bir daire kaç derecedir?|360;Bir kilometre kaç metredir?|1000;Bir ton kaç kilogramdır?|1000;Olimpiyat bayrağında kaç halka vardır?|5;Voleybolda sahada bir takımdan kaç oyuncu olur?|6;Basketbolda sahada bir takımdan kaç oyuncu olur?|5;Hentbolda sahada bir takımdan kaç oyuncu olur?|7;Satrançta her oyuncunun kaç taşı vardır?|16;Satrançta her oyuncunun kaç piyonu vardır?|8;Klasik gitarda kaç tel vardır?|6;Kemanda kaç tel vardır?|4;İstiklal Marşı kaç kıtadır?|10;İstiklal Marşı hangi yıl kabul edildi?|1921;Lozan Antlaşması hangi yıl imzalandı?|1923;Sakarya Meydan Muharebesi hangi yıl yapıldı?|1921;Atatürk hangi yıl Samsun'a çıktı?|1919;Atatürk hangi yıl vefat etti?|1938;Soyadı Kanunu hangi yıl çıktı?|1934;Türkiye NATO'ya hangi yıl katıldı?|1952;Osmanlı Devleti yaklaşık hangi yıl kuruldu?|1299;Ankara Savaşı hangi yıl yapıldı?|1402;Magna Carta hangi yıl imzalandı?|1215;Gutenberg matbaayı yaklaşık hangi yıl geliştirdi?|1440;Amerika Bağımsızlık Bildirgesi hangi yıl kabul edildi?|1776;Sovyetler Birliği hangi yıl dağıldı?|1991;İlk iPhone hangi yıl tanıtıldı?|2007;Türk Lirası'ndan altı sıfır hangi yıl atıldı?|2005;Euro banknotları hangi yıl kullanıma girdi?|2002;Ankara'nın plaka kodu kaçtır?|6;İzmir'in plaka kodu kaçtır?|35;Trabzon'un plaka kodu kaçtır?|61;Antalya'nın plaka kodu kaçtır?|7;Türkiye'nin telefon ülke kodu nedir?|90;Türkiye'de ambulans çağırma numarası kaçtır?|112;Türkiye'de kaç coğrafi bölge vardır?|7;Van Gölü'nün alanı yaklaşık kaç kilometrekaredir?|3713;Dünyada kaç kıta sayılır? (yaygın kabul)|7;Su deniz seviyesinde kaç derecede donar?|0;Demirin atom numarası kaçtır?|26;Altının atom numarası kaçtır?|79;Karbonun atom numarası kaçtır?|6;Sağlıklı bir insanda normal vücut sıcaklığı yaklaşık kaç derecedir? (tam sayı)|37;Bebeklerde kaç süt dişi çıkar?|20;İnsanın bir elinde kaç kemik vardır?|27;Dünya'nın Güneş çevresindeki turu yaklaşık kaç gün sürer?|365;Big Ben'in bulunduğu kule hangi yıl tamamlandı?|1859;Özgürlük Heykeli hangi yıl açıldı?|1886;Süveyş Kanalı hangi yıl açıldı?|1869;Panama Kanalı hangi yıl açıldı?|1914;İlk Dünya Kupası hangi yıl yapıldı?|1930;Galatasaray hangi yıl kuruldu?|1905;Fenerbahçe hangi yıl kuruldu?|1907;Beşiktaş hangi yıl kuruldu?|1903;Trabzonspor hangi yıl kuruldu?|1967`.split(';').map(x=>x.split('|')),CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const BR=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const id=Math.random().toString(36).slice(2,10),me={id,name:'',ans:'',round:0};
+let mq,code,host=false,S=null,drawn='';
+const H={p:{},ph:'lobby',round:0,total:10,sec:30,end:0,q:'',a:0,used:[]};
+const topic=t=>'byar-yt/v1/'+code+'/'+t;
+const send=(t,o)=>mq&&mq.connected&&mq.publish(topic(t),JSON.stringify(o));
+function home(){
+  $('v').innerHTML='<input id="n" maxlength="16" placeholder="Adın"><button id="c">🎯 Oda Kur</button><input id="k" maxlength="5" placeholder="ODA KODU"><button id="j">🚪 Odaya Katıl</button>';
+  $('c').onclick=()=>start(true);$('j').onclick=()=>start(false);
+}
+function start(h){
+  me.name=$('n').value.trim();host=h;
+  code=h?Array.from({length:5},()=>CH[Math.random()*CH.length|0]).join(''):$('k').value.trim().toUpperCase();
+  if(!me.name||code.length!==5)return alert('Adını ve 5 harfli oda kodunu yaz.');
+  if(typeof mqtt==='undefined')return alert('Bağlantı kütüphanesi yüklenemedi. Sayfayı yenile.');
+  $('v').innerHTML='<p class="row">Bağlanılıyor… Uzun sürerse kodu kontrol et.</p>';
+  mq=mqtt.connect(BR[Math.max(0,CH.indexOf(code[0]))%BR.length],{reconnectPeriod:2000});
+  mq.on('connect',()=>mq.subscribe(topic(host?'host':'state')));
+  mq.on('message',(t,b)=>{try{const m=JSON.parse(b);host?fromPlayer(m):render(m)}catch(e){console.error(e)}});
+  setInterval(()=>host?tick():send('host',me),1000);
+}
+function fromPlayer(m){
+  if(!/^[a-z0-9]{1,12}$/.test(m.id))return;
+  let p=H.p[m.id];
+  if(!p){if(H.ph!=='lobby')return;p=H.p[m.id]={score:0,ans:''};}
+  p.name=String(m.name).slice(0,16);p.seen=Date.now();
+  if(m.round===H.round&&H.ph==='play'&&!p.ans)p.ans=String(m.ans).slice(0,9);
+}
+const on=p=>Date.now()-p.seen<15000;
+const diff=p=>/^\d+$/.test(p.ans)?Math.abs(p.ans-H.a):Infinity;
+function points(){
+  const all=Object.entries(H.p),out={};
+  all.forEach(([k,p])=>{const d=diff(p),better=all.filter(([,q])=>diff(q)<d).length;out[k]=d===Infinity?0:Math.max(0,3-better)+(d===0?2:0);});
+  return out;
+}
+function round(){
+  const left=Q.map((_,i)=>i).filter(i=>!H.used.includes(i)),i=left[Math.random()*left.length|0];
+  H.used.push(i);[H.q,H.a]=[Q[i][0],+Q[i][1]];H.round++;H.ph='play';H.end=Date.now()+H.sec*1000;
+  Object.values(H.p).forEach(p=>p.ans='');
+}
+function next(){if(H.round>=H.total)H.ph='end';else round();tick();}
+function tick(){
+  me.name&&fromPlayer(me);
+  if(H.ph==='play'){
+    const act=Object.values(H.p).filter(on);
+    if(Date.now()>=H.end||act.every(p=>p.ans)){
+      H.ph='review';const pt=points();Object.entries(H.p).forEach(([k,p])=>p.score+=pt[k]);
+    }
+  }
+  const rev=H.ph==='review',pt=rev?points():{};
+  const s={ph:H.ph,round:H.round,total:H.total,q:H.q,a:rev?H.a:null,left:Math.max(0,Math.ceil((H.end-Date.now())/1000)),
+    p:Object.entries(H.p).map(([k,p])=>({id:k,name:p.name,score:p.score,ans:rev?p.ans:'',pts:pt[k]||0}))};
+  send('state',s);render(s);
+}
+const list=a=>a.map(p=>`<div class="row"><span>${esc(p.name)}</span><b>${Number(p.score)||0}</b></div>`).join('');
+function render(s){
+  S=s;
+  $('menuBtn').style.display=s.ph==='lobby'?'block':'none';
+  const inGame=s.p.some(p=>p.id===id);
+  if(!inGame&&s.ph!=='lobby'){$('v').innerHTML='<p class="row">Oyun başlamış, bu tura katılamazsın.</p>';return;}
+  if(s.round!==me.round){me.round=s.round;me.ans='';}
+  const key=s.ph+s.round;
+  if(s.ph==='lobby'){
+    if(!host||drawn!==key){
+      $('v').innerHTML=`<div class="big">${esc(code)}</div><button id="cp">📋 Kodu Kopyala</button><div id="pl"></div>`+(host?'<select id="t"><option value="5">5 tur</option><option value="10" selected>10 tur</option><option value="15">15 tur</option></select><select id="d"><option value="20">20 saniye</option><option value="30" selected>30 saniye</option><option value="45">45 saniye</option><option value="60">60 saniye</option></select><button id="go">▶️ Başlat</button>':'<p class="row">Oda sahibinin başlatması bekleniyor…</p>');
+      if(host)$('go').onclick=()=>{H.total=+$('t').value;H.sec=+$('d').value;round();tick();};
+    }
+    $('cp').onclick=()=>navigator.clipboard.writeText(code).then(()=>$('cp').textContent='✅ Kopyalandı!').catch(()=>alert('Kod: '+code));
+    $('pl').innerHTML=list(s.p);
+  }else if(s.ph==='play'){
+    if(drawn!==key){
+      $('v').innerHTML=`<p style="text-align:center">Soru ${s.round}/${s.total} · ⏱️ <b id="s"></b></p><h2>${esc(s.q)}</h2><input id="g" inputmode="numeric" maxlength="9" placeholder="Tahminin" autocomplete="off"><button id="ok">✅ Gönder</button>`;
+      $('ok').onclick=()=>{const v=$('g').value.trim();if(!/^\d+$/.test(v))return alert('Sadece rakam yaz.');me.ans=v;$('g').disabled=$('ok').disabled=true;$('ok').textContent='Gönderildi';host?tick():send('host',me);};
+    }
+    $('s').textContent=s.left;
+  }else if(s.ph==='review'){
+    if(!host||drawn!==key){
+      $('v').innerHTML=`<h2>${esc(s.q)}</h2><div class="big">${Number(s.a)}</div>`+s.p.map(p=>`<div class="row"><span>${esc(p.name)}: <b>${esc(p.ans||'—')}</b></span><b>+${Number(p.pts)} · ${Number(p.score)}</b></div>`).join('')+(host?`<button id="nx">${s.round>=s.total?'🏆 Sonuçlar':'➡️ Sonraki Soru'}</button>`:'');
+      if(host)$('nx').onclick=next;
+    }
+  }else if(drawn!==key){
+    $('v').innerHTML='<h1>🏆 Sonuçlar</h1>'+list([...s.p].sort((a,b)=>b.score-a.score))+'<a class="card" href="index.html">🏠 Ana Menü</a>';
+  }
+  drawn=key;
+}
+home();
+</script></body></html>
