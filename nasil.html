@@ -1,0 +1,66 @@
+<!DOCTYPE html><html lang="tr"><head><title>Nasıl Oynanır</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0 auto;max-width:560px;padding:16px;font-family:system-ui,sans-serif;background:#0f1220;color:#e8ecff}
+h1{text-align:center;font-size:1.5rem}a{color:#8b93b8}
+input,button,select,.card{display:block;width:100%;box-sizing:border-box;padding:13px;margin:8px 0;border-radius:12px;border:1px solid #333b63;background:#1a1f36;color:#e8ecff;font:inherit;text-align:center;text-decoration:none}
+button,.card{background:#5b8cff;border:0;font-weight:600;cursor:pointer;color:#fff}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#1a1f36;padding:8px 12px;border-radius:10px;margin:6px 0}
+.row button{width:auto;margin:0;padding:6px 10px;background:#232a47}
+.big{font-size:3rem;font-weight:800;text-align:center;color:#ffd700}
+</style>
+</head><body>
+<a id="menuBtn" href="index.html" style="position:fixed;top:8px;left:8px;z-index:60;background:#5b8cff;color:#fff;text-decoration:none;font-size:.8rem;font-weight:600;padding:7px 11px;border-radius:10px">← Oyunlar Menüsü</a><div style="height:30px"></div>
+<h1>❓ Nasıl Oynanır</h1>
+
+<div class="row" style="display:block"><h3>👥 Odalı oyun (giriş ve çıkış)</h3><ul>
+<li>Bir kişi <b>“Oda Kur”</b>a basar, adını yazar ve devam eder. Oda kodu oluşur.</li>
+<li>Diğerleri oda kodunu girip <b>“Odaya Katıl”</b> der, adını yazar ve <b>“Hazırım”</b>a basar.</li>
+<li><b>Oda sahibi</b>, herkesin adını listede <b>“✅ Hazır”</b> olarak gördükten sonra oyunu başlatır. Oyun başladıktan sonra gelenler katılamaz.</li>
+<li>Oyun başladıktan sonra yeni biri katılamaz (“Oyun başladı, katılamazsınız” uyarısı alır).</li>
+<li><b>Odaya katılan biri</b> oyundan çıkarsa (Oyundan Çık veya Ana Menü) sadece kendisi ayrılır, diğer oyuncular oyuna devam eder.</li>
+<li><b>Oda sahibi</b> odayı kapatırsa (Oyundan Çık veya Ana Menü), diğer oyunculara <b>“Oda sahibi odayı kapattı”</b> uyarısı çıkar ve ana menüye yönlendirilirler.</li>
+<li>Oyun sırasında sol üstteki <b>“← Oyunlar Menüsü”</b> butonuyla ana menüye dönülebilir; bu durumda onay sorulur (“Ana menüye dönmek istediğine emin misin? Oyundan çıkacaksın.”).</li>
+<li>Oyun sonunda her oyuncuda şu butonlar bulunur:
+<ul>
+<li><b>🏠 Ana Menü</b> → herkeste vardır, oyun seçme ekranına götürür.</li>
+<li><b>🔄 Tekrar Oyna</b> → sadece oda sahibinde çalışır. Odaya katılanlarda buton görünür ama “bunu ancak oda sahibi yapabilir” uyarısı verir.</li>
+<li><b>🚪 Oyundan Çık</b> → herkeste vardır, “Görüşürüz” ekranını gösterir; oradan da Ana Menü’ye dönülebilir.</li>
+</ul></li>
+<li><b>“Tekrar Oyna”</b> oda sahibini ve tüm oyuncuları <b>lobiye döndürür</b> (oyun hemen başlamaz). Oda sahibi ayarları değiştirip yeniden başlatabilir.</li>
+<li>Tek kişilik modda <b>“Tekrar Oyna”</b> oyunu aynı ayarlarla hemen yeniden başlatır.</li>
+<li>Sayfan yenilenirse giriş ekranındaki <b>“Oyuna Geri Dön”</b> ile dönebilirsin (15 dakika içinde, aynı telefon ve tarayıcıdan).</li>
+<li>Oyun sırasında ayrılan oyuncunun adı listeden kalkar ve herkese uyarı gider.</li>
+</ul></div>
+
+<div class="row" style="display:block"><h3>🧠 Bilgi Yarışması</h3><ul>
+<li>Her soru <b>25 saniye</b>. Doğru <b>+2</b>, yanlış <b>−1</b> puan.</li>
+<li>Cevap vermeyen <b>0 puan</b> alır.</li>
+<li>Liderler berabere kalırsa <b>ek sorular</b> gelir (beraberlik sorusu).</li>
+<li>Tek kişilik de oynanabilir.</li>
+<li>Oyun sonunda “Bilge”, “En Hızlı Parmak”, “En Şanssız” gibi ödüller verilir.</li>
+<li>Kategori, zorluk ve soru sayısı oda sahibi tarafından lobide seçilir.</li>
+<li>Beraberlikte önce kimlerin berabere olduğu yazılır, 3 saniye sonra <b>liderlik turu</b> başlar ve beraberlik bozulana kadar sürer.</li>
+<li>Liderlik turlarında alınan puanlar da toplam puana eklenir.</li>
+</ul></div>
+
+<div class="row" style="display:block"><h3>🔤 İsim Şehir</h3><ul>
+<li>Gelen harfle <b>İsim, Şehir, Hayvan, Sebze/Meyve, Eşya</b> yazılır.</li>
+<li>Biri <b>“Bitti”</b> derse kalanlara <b>10 saniye</b> kalır.</li>
+<li><b>Tek olan cevap 10</b>, <b>aynı cevap 5</b>, <b>boş ya da hatalı 0</b> puan.</li>
+<li>Cevabı yazan dışındaki oyuncuların <b>yarıdan fazlası “İtiraz”</b> derse o cevap <b>0 puan</b> alır.</li>
+<li>Aynı oyun içinde aynı harf <b>tekrar çıkmaz</b>.</li>
+<li>Tur sayısı ve süre oda sahibi tarafından lobide seçilir.</li>
+<li>Cevaplar açılınca herkes kontrol edip <b>“Tamam”</b> der. Herkes basınca (en geç <b>90 saniye</b> sonra) sonraki tura geçilir.</li>
+<li>Kelime listesinde bulunan cevaplara itiraz edilemez. Listede olmayanlara karar oyuncularındır.</li>
+</ul></div>
+
+<div class="row" style="display:block"><h3>🎯 Yakın Tahmin</h3><ul>
+<li>Cevabı sayı olan soruya herkes <b>gizlice tahmin</b> yazar.</li>
+<li><b>En yakın 3</b>, <b>ikinci 2</b>, <b>üçüncü 1</b> puan.</li>
+<li><b>Tam bilene +2 bonus</b> puan.</li>
+<li>Tur sayısı ve süre oda sahibi tarafından lobide seçilir.</li>
+</ul></div>
+
+<p style="text-align:center;color:#8b93b8;font-size:.75rem;margin-top:24px">Copyright H.Küser<br>Versiyon: 1.8</p>
+</body></html>
